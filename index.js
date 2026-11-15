@@ -246,7 +246,7 @@ const validatetitle = (title) => {
         cover:Joi.required(),
         coverfull:Joi.required(),
         genre:Joi.string().min(5).required(),
-        description:Joi.string().min(5).required(),
+        description:Joi.string().min(100).required(),
         trailer:Joi.string().allow(""),
         _id:Joi.string().allow(""),
     })
