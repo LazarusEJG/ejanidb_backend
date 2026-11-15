@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
+const Joi = require("joi");
 const app = express();
 app.use(express.static("public"));
 app.use(express.json());
@@ -184,6 +185,73 @@ let titles = [
 app.get("/api/titles", (req,res)=>{
     res.send(titles);
 });
+
+app.post("/api/titles", upload.fields([{name: "cover"},{name: "coverfull"}]), (req,res)=>{
+    console.log("In POST")
+
+    let id = ((req.body.name).toLowerCase())
+
+    id = id.replaceAll(" ","-")
+    id = id.replaceAll(":","")
+    id = id.replaceAll(";","")
+    id = id.replaceAll(",","")
+    id = id.replaceAll("'","")
+
+    if (titles.some(title => title._id === id)) {
+        id = `${id}-1`
+    }
+
+    const cover = req.files?.cover ? `images/${req.files.cover[0].filename}` : "";
+    const coverfull = req.files?.coverfull ? `images/${req.files.coverfull[0].filename}` : "";
+
+    const title = {
+    name:req.body.name,
+    year:Number(req.body.year),
+    count:req.body.count,
+    type:req.body.type,
+    rating:Number(req.body.rating),
+    status:req.body.status,
+    cover,
+    coverfull,
+    genre:req.body.genre,
+    description:req.body.description,
+    trailer:req.body.trailer,
+    _id:id,
+}
+    const result = validatetitle(title);
+
+    if(result.error) {
+        console.log("Error in validation")
+        res.status(400).send(result.error.details[0].message);
+        return
+    }
+
+    console.log("Validation Passed") 
+
+    titles.push(title)
+
+    res.status(200).send(title);
+})
+
+
+
+const validatetitle = (title) => {
+    const schema = Joi.object({
+        name:Joi.string().min(3).required(),
+        year:Joi.number().min(1900).required(),
+        count:Joi.string().required(),
+        type:Joi.string().required(),
+        rating:Joi.number().min(0).required(),
+        status:Joi.string().required(),
+        cover:Joi.required(),
+        coverfull:Joi.required(),
+        genre:Joi.string().min(5).required(),
+        description:Joi.string().min(5).required(),
+        trailer:Joi.string().allow(""),
+        _id:Joi.string().allow(""),
+    })
+    return schema.validate(title)
+}
 
 //listen for incoming requests
 app.listen(3001, ()=>{
