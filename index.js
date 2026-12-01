@@ -186,6 +186,11 @@ app.get("/api/titles", (req,res)=>{
     res.send(titles);
 });
 
+app.get("/api/titles/:id", (req,res)=>{
+  const foundTitle=titles.find((title)=>title._id===req.params.id);
+  res.send(foundTitle);
+});
+
 app.post("/api/titles", upload.fields([{name: "cover"},{name: "coverfull"}]), (req,res)=>{
     console.log("In POST")
 
@@ -231,6 +236,66 @@ app.post("/api/titles", upload.fields([{name: "cover"},{name: "coverfull"}]), (r
     titles.push(title)
 
     res.status(200).send(title);
+})
+
+
+app.put("/api/titles/:id", upload.fields([{name: "cover"},{name: "coverfull"}]), (req,res)=>{
+    console.log("In put")
+
+    const foundTitle = titles.find((title)=>title._id===req.params.id);
+
+    if(foundTitle){
+        console.log(foundTitle)
+    }
+
+    if (!foundTitle){
+        res.status(404).send("The title you want to modify is not avaliable")
+    }
+
+    const cover = req.files?.cover ? `images/${req.files.cover[0].filename}` : foundTitle.cover;
+    const coverfull = req.files?.coverfull ? `images/${req.files.coverfull[0].filename}` : foundTitle.coverfull;
+
+
+    foundTitle.name = req.body.name
+    foundTitle.year = Number(req.body.year)
+    foundTitle.count = req.body.count
+    foundTitle.type = req.body.type
+    foundTitle.rating = Number(req.body.rating)
+    foundTitle.status = req.body.status
+    foundTitle.cover = cover
+    foundTitle.coverfull = coverfull
+    foundTitle.genre = req.body.genre,
+    foundTitle.description = req.body.description
+    foundTitle.trailer = req.body.trailer
+
+    const result = validatetitle(foundTitle);
+
+    if(result.error) {
+        console.log("Error in validation")
+        res.status(400).send(result.error.details[0].message);
+        return
+    }
+
+    console.log("Validation Passed") 
+
+
+    res.status(200).send(foundTitle);
+    console.log(foundTitle)
+})
+
+
+app.delete("/api/titles/:id", (req,res)=>{
+
+    const foundTitle = titles.find((title)=>title._id===req.params.id);
+
+    if (!foundTitle){
+        res.status(404).send("The title you want to modify is not avaliable")
+    }
+
+    const index = titles.indexOf(foundTitle)
+    titles.splice(index,1)
+    res.status(200).send(foundTitle)
+
 })
 
 
